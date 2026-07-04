@@ -95,3 +95,20 @@ Advanced params for testing: `-HooksDir`, `-SettingsPath`, `-SkipProtocol`.
 - LICENSE attribution: "Paradox (github.com/petrosalex)" — owner's nickname by request;
   history rewritten (root-commit amend + force push) to remove the earlier real-name
   attribution from public history.
+
+## v1.2 addendum (2026-07-05): optional Telegram notifications
+
+- Opt-in via `~/.claude/toast-telegram.json` (flat schema: bot_token, chat_id as quoted
+  string, send_wait / send_done / delete_on_reply booleans defaulting to true). Absent
+  file = feature off; all API calls are best-effort with 5s timeouts and silent failures.
+- wait → Bot API sendMessage "(bell) Claude [proj] needs you\n<message>" (truncated to
+  350 chars); done → "(check) response ready", deleting the previous done-message of the
+  session first (message_id stored in %TEMP% / $XDG_RUNTIME_DIR); UserPromptSubmit →
+  deleteMessage for both stored ids (delete_on_reply).
+- PS 5.1: JSON body sent as UTF-8 bytes with charset content-type (Invoke-RestMethod
+  hashtable form-encoding mangles non-ASCII); emoji built via [char]::ConvertFromUtf32
+  to keep sources ASCII. Bash: curl --data-urlencode; emoji via octal printf (macOS
+  bash 3.2 lacks \u escapes); message_id extracted with sed (response is compact JSON);
+  json_get generalized to parse an optional second argument (the config file).
+- Flat config schema chosen deliberately: the sed fallback parser can only extract
+  quoted scalar strings, so no nested objects/arrays in the config.

@@ -49,4 +49,25 @@ $bt = @{
 if ($launch) { $bt.Launch = $launch; $bt.ActivationType = 'Protocol' }
 $content = New-BTContent @bt
 Submit-BTNotification -Content $content -UniqueIdentifier "cw-$sid" | Out-Null
+
+# --- optional Telegram ping (config: ~/.claude/toast-telegram.json; absent = skipped) ---
+try {
+    $tgCfg = Join-Path $env:USERPROFILE '.claude\toast-telegram.json'
+    if (Test-Path $tgCfg) {
+        $tg = Get-Content $tgCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($tg.bot_token -and $tg.chat_id -and $tg.send_wait -ne $false) {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            $bell = [char]::ConvertFromUtf32(0x1F514)
+            $text = if ($proj) { "$bell Claude [$proj] needs you" } else { "$bell Claude needs you" }
+            $text = "$text`n$msg"
+            if ($text.Length -gt 350) { $text = $text.Substring(0, 350) }
+            $body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -Compress @{ chat_id = $tg.chat_id; text = $text }))
+            $resp = Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$($tg.bot_token)/sendMessage" `
+                -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 5
+            if ($resp.ok) {
+                [IO.File]::WriteAllText((Join-Path $env:TEMP "claude-toast-tg-cw-$sid"), [string]$resp.result.message_id)
+            }
+        }
+    }
+} catch {}
 exit 0

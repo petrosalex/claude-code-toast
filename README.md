@@ -77,6 +77,26 @@ Edit the scripts in `~/.claude/hooks/` — they are small on purpose:
 - **Quiet "response ready"**: Windows — add `-Silent` to `New-BTAudio` in `toast-done.ps1`; macOS — drop the `-sound` flag.
 - **Only alarm on permission prompts**: set the `Notification` hook matcher in `settings.json` (e.g. `"matcher": "permission_prompt|idle_prompt"`).
 
+## Telegram notifications (optional)
+
+Get the same pings in Telegram — handy when you are away from the desk. Create `~/.claude/toast-telegram.json` (see `toast-telegram.example.json`):
+
+```json
+{
+  "bot_token": "123456789:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "chat_id": "-1001234567890",
+  "send_wait": true,
+  "send_done": true,
+  "delete_on_reply": true
+}
+```
+
+- `bot_token`: create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`).
+- `chat_id`: your user id or a group id (keep it quoted). Message the bot (or add it to a group and post something), then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and take `chat.id` from the response.
+- Behavior mirrors the toasts: 🔔 "needs you" includes what Claude is asking; ✅ "response ready" replaces the previous one from the same session; when you reply in Claude Code, the bot deletes that session's messages (`delete_on_reply`).
+- No config file = feature off. Network/token failures are silently ignored — hooks never break your session.
+- Keep the file private — the token lets anyone send messages as your bot. It never leaves your machine.
+
 ## Limitations
 
 - Windows: if notifications are disabled for "Windows PowerShell" (Settings → System → Notifications), no toasts will show. Tab matching is best-effort: if Claude Code renamed the tab between the toast and your click, the right window is still focused, but the tab may not switch.
